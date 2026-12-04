@@ -33,9 +33,18 @@ const envGeminiKey = () =>
 // Until this was found, the three-provider "failover" was really one free-tier Gemini
 // key: when its quota ran out, every AI surface failed at once.
 const env = (k: string) => (typeof process === "undefined" ? undefined : process.env[k])
-const GEMINI_MODEL = env("GEMINI_MODEL") || "gemini-flash-latest"
+// gemini-flash-latest had become a model with a FREE quota of 20 requests/day, which is
+// why Gemini "always" failed with quota errors. Flash Lite's free tier is 500/day.
+const GEMINI_MODEL = env("GEMINI_MODEL") || "gemini-3.5-flash-lite"
+// Gemma 4 31B: open-weight, served free on the same Gemini key with its OWN quota
+// (14,400 requests/day, but only 16k tokens/min, so it gets the compact prompt).
+const GEMMA_MODEL = env("GEMMA_MODEL") || "gemma-4-31b-it"
 const GROQ_MODEL = env("GROQ_MODEL") || "openai/gpt-oss-120b"
 const OPENROUTER_MODEL = env("OPENROUTER_MODEL") || "qwen/qwen3.8-27b:free"
+// Optional: NVIDIA build.nvidia.com, open-weight models at ~40 req/min (trial terms).
+// Off until NVIDIA_API_KEY is set. (Mistral was checked 2026-12-04: its API no longer
+// has a free plan, only pay-as-you-go.)
+const NVIDIA_MODEL = env("NVIDIA_MODEL") || "openai/gpt-oss-120b"
 
 export interface AIKeys {
   gemini?: string
@@ -59,8 +68,18 @@ export function openrouterModel(key?: string): LanguageModel | null {
   return provider(OPENROUTER_MODEL)
 }
 
+export function gemmaModel(key = envGeminiKey()): LanguageModel | null {
+  return key ? createGoogleGenerativeAI({ apiKey: key })(GEMMA_MODEL) : null
+}
+
+export function nvidiaModel(key = env("NVIDIA_API_KEY")): LanguageModel | null {
+  if (!key) return null
+  // .chat(): NVIDIA speaks Chat Completions, not OpenAI's Responses API
+  return createOpenAI({ baseURL: "https://integrate.api.nvidia.com/v1", apiKey: key, name: "nvidia" }).chat(NVIDIA_MODEL)
+}
+
 /** A provider name (for telemetry/observability). */
-export type ProviderName = "gemini" | "openrouter" | "groq"
+export type ProviderName = "gemini" | "openrouter" | "groq" | "gemma" | "nvidia"
 
 // ── failure classification + circuit breaker ────────────────────────────────
 export type FailKind = "quota" | "rate_limit" | "too_large" | "auth" | "model_not_found" | "timeout" | "error"
@@ -113,9 +132,13 @@ export const PROVIDER_OPTIONS = { groq: { reasoningEffort: "low" as const } }
 /** The labelled chain, in preference order: Gemini (best quality), Groq (keyed, very
  *  fast, no daily cap), OpenRouter free (zero-cost last resort, daily-capped). */
 export function streamingChain(keys: AIKeys): { name: ProviderName; model: LanguageModel }[] {
+  // All free tiers. Daily request budgets: Gemini Flash Lite 500, Groq ~1,000,
+  // Gemma 4 31B 14,400 (the deep reserve), NVIDIA optional, OpenRouter :free last.
   return healthFirst([
     { name: "gemini" as const, model: geminiModel(keys.gemini) },
     { name: "groq" as const, model: groqModel(keys.groq) },
+    { name: "gemma" as const, model: gemmaModel(keys.gemini) },
+    { name: "nvidia" as const, model: nvidiaModel() },
     { name: "openrouter" as const, model: openrouterModel(keys.openrouter) },
   ].filter((m): m is { name: ProviderName; model: LanguageModel } => m.model != null))
 }
@@ -131,6 +154,9 @@ export function streamingModel(keys: AIKeys): LanguageModel | null {
 }
 
 /** generateText across the provider chain — returns the text of the first model that succeeds. */
+/** Longest single provider attempt for non-streamed generation before failing over. */
+export const ATTEMPT_MS = 40_000
+
 /** Longest stated rate-limit wait worth sitting out instead of falling back. Callers that
  *  answer through a non-streamed Edge response must stay well inside its 25 s limit;
  *  a streamed one (the report) can afford more. */
@@ -169,7 +195,8 @@ export async function generateTextWithFallback(
     for (let attempt = 0; attempt < 2; attempt++) {
       const t0 = Date.now()
       try {
-        const r = await generateText({ model, maxRetries: 0, providerOptions: PROVIDER_OPTIONS, ...params })
+        // a hung provider must fail over, not eat the whole request
+        const r = await generateText({ model, maxRetries: 0, providerOptions: PROVIDER_OPTIONS, abortSignal: AbortSignal.timeout(ATTEMPT_MS), ...params })
         if (r.text && r.text.trim()) {
           console.info(`[ai] ${label} ${name} ok ${Date.now() - t0}ms ~${approxTokens}tok`)
           return r.text

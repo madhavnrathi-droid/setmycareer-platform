@@ -72,7 +72,27 @@ def get_client():
 
 
 def llm_available() -> bool:
-    return get_client() is not None
+    return bool(settings.gemini_api_key) or get_client() is not None
+
+
+_GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+
+
+def _gemini_chat(messages: list[dict], temperature: float, json_mode: bool) -> str | None:
+    """One call to Gemini (OpenAI-compatible). Returns content, or None to fall back."""
+    if not settings.gemini_api_key:
+        return None
+    body: dict = {"model": settings.gemini_model, "messages": messages, "temperature": temperature}
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
+    try:
+        r = httpx.post(_GEMINI_URL, timeout=60.0, json=body,
+                       headers={"Authorization": f"Bearer {settings.gemini_api_key}"})
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"].get("content") or ""
+    except Exception as exc:  # noqa: BLE001 — caller falls back to Groq
+        print(f"[gemini] {settings.gemini_model} failed ({type(exc).__name__}): {str(exc)[:160]}")
+        return None
 
 
 def _model_chain() -> list[str]:
@@ -85,6 +105,9 @@ def _model_chain() -> list[str]:
 
 def _chat(messages: list[dict], *, temperature: float, json_mode: bool) -> str | None:
     """Run the completion across the model chain. Returns content or None."""
+    out = _gemini_chat(messages, temperature, json_mode)
+    if out:
+        return out
     client = get_client()
     if client is None:
         return None

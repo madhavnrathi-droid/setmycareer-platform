@@ -43,6 +43,11 @@ class Settings:
     # and the Wave-2 behavioral/contradiction/synthesis agents) route here for
     # quality; cheap extraction stays on Groq. Falls back to Groq on any failure.
     openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "").strip()
+    # Gemini API free tier (OpenAI-compatible endpoint). Tried before Groq: Flash Lite
+    # allows 500 requests/day free; set GEMINI_MODEL=gemma-4-31b-it for the open-weight
+    # model (14,400/day).
+    gemini_api_key: str = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     # Default to the affordable Claude tier so it works on a fresh OpenRouter
     # balance; set OPENROUTER_MODEL=anthropic/claude-opus-4-8 once credits are added.
     openrouter_model: str = os.getenv("OPENROUTER_MODEL", "anthropic/claude-3.5-haiku").strip()

@@ -623,16 +623,19 @@ export async function runAssistant(opts: {
 
   // Build the identical streamText call for whichever model we're trying — so the
   // system prompt, tools, and limits are the same no matter which provider serves.
+  // Groq (8k tokens/min) and Gemma (16k tokens/min) on free tiers get the compact brief.
+  const compactFor = (p?: string) => p === "groq" || p === "gemma"
   // Groq's free tier refuses any request over 8k tokens, so it gets the compact
   // knowledge base; every other provider gets the full one.
-  const build = (model: (typeof chain)[number]["model"], onError?: (e: unknown) => void, provider?: (typeof chain)[number]["name"]) =>
+  const build = (model: (typeof chain)[number]["model"], onError?: (e: unknown) => void, provider?: (typeof chain)[number]["name"], abortSignal?: AbortSignal) =>
     streamText({
+      abortSignal,
       model,
       // the provider's real error only arrives here — awaiting r.text afterwards just
       // throws a generic "No output generated" wrapper
       ...(onError ? { onError: ({ error }: { error: unknown }) => onError(error) } : {}),
       providerOptions: PROVIDER_OPTIONS,
-      system: isAdmin ? adminSystem(opts.context, provider === "groq") : isClient ? clientSystem(opts.context, provider === "groq") : isVisitor ? visitorSystem(opts.context) : system(opts.context, provider === "groq"),
+      system: isAdmin ? adminSystem(opts.context, compactFor(provider)) : isClient ? clientSystem(opts.context, compactFor(provider)) : isVisitor ? visitorSystem(opts.context) : system(opts.context, compactFor(provider)),
       messages: modelMessages,
       // Every surface gets the Career Intelligence tool (so the chatbot answers
       // admission/ROI/scholarship/fit questions with real numbers in ALL contexts).
@@ -686,7 +689,10 @@ export async function runAssistant(opts: {
       try {
         // the provider's real error arrives via onError; awaiting r.text afterwards only
         // throws the SDK's generic "No output generated" wrapper
-        const r = build(model, (e) => { streamErr = e }, name)
+        // A provider that hangs must fail over before Edge's 25 s ceiling kills the whole
+        // response (that 504 was the live failure on 2026-12-04, with no log line at all).
+        const budget = Math.max(3000, Math.min(12_000, 22_000 - (Date.now() - t0)))
+        const r = build(model, (e) => { streamErr = e }, name, AbortSignal.timeout(budget))
         // Collect generative-UI tool calls across ALL steps — with echo-execute
         // tools the model calls a card in one step then narrates in the next, so
         // `result.toolCalls` (final step only) misses them. careerIntelligence is
@@ -698,7 +704,11 @@ export async function runAssistant(opts: {
           .map((tc) => ({ type: tc.toolName, ...(tc.input as Record<string, unknown>) }))
         // Always clean the text of any card JSON/tags the model leaked; recover
         // cards from that text only if it didn't make a structured tool call.
-        const harvested = harvestCards(rawText)
+        // r.text is only the LAST step's text. Gemini writes its answer in the same step
+        // as a card tool call, then ends with an empty step, so the answer was dropped
+        // and visitors got a card with no words. Keep every step's text.
+        const allText = (steps ?? []).map((st) => st.text ?? "").filter((t) => t.trim()).join("\n\n") || rawText
+        const harvested = harvestCards(allText)
         const cards = dedupeCards(structured.length ? structured : harvested.cards)
         const text = harvested.text
         if ((text && text.trim()) || cards.length) {
@@ -760,16 +770,27 @@ export async function runAssistant(opts: {
         const held: Parameters<typeof writer.write>[0][] = []
         let live = false
         let failed = false
-        const ui = build(model, (e) => { streamErr = e }, name).toUIMessageStream({ onError: () => "provider-error" })
-        for await (const part of ui) {
-          if (live) { writer.write(part); continue }
-          if (part.type === "error") { failed = true; break }
-          held.push(part)
-          if (part.type === "text-delta" || part.type.startsWith("tool-")) {
-            live = true
-            for (const h of held) writer.write(h)
+        const ctrl = new AbortController()
+        const firstContentTimer = setTimeout(() => ctrl.abort(new Error("timed out waiting for the first token")), 12_000)
+        const ui = build(model, (e) => { streamErr = e }, name, ctrl.signal).toUIMessageStream({ onError: () => "provider-error" })
+        try {
+          for await (const part of ui) {
+            if (live) { writer.write(part); continue }
+            if (part.type === "error") { failed = true; break }
+            held.push(part)
+            if (part.type === "text-delta" || part.type.startsWith("tool-")) {
+              live = true
+              clearTimeout(firstContentTimer)
+              for (const h of held) writer.write(h)
+            }
           }
+        } catch (e) {
+          // the abort above (or a network drop) surfaces here: fail over unless already live
+          if (live) throw e
+          streamErr ??= e
+          failed = true
         }
+        clearTimeout(firstContentTimer)
         if (live) return true
         // ended with no content and no error part: treat as a failure too
         const err = streamErr ?? (failed ? "provider-error" : "empty response")
