@@ -771,7 +771,9 @@ export async function runAssistant(opts: {
         let live = false
         let failed = false
         const ctrl = new AbortController()
-        const firstContentTimer = setTimeout(() => ctrl.abort(new Error("timed out waiting for the first token")), 12_000)
+        // 20 s: Gemini Flash Lite can take 12+ s to start on the client copilot's full prompt.
+        // The stream itself is already open, so this wait never risks the 25 s Edge limit.
+        const firstContentTimer = setTimeout(() => ctrl.abort(new Error("timed out waiting for the first token")), 20_000)
         const ui = build(model, (e) => { streamErr = e }, name, ctrl.signal).toUIMessageStream({ onError: () => "provider-error" })
         try {
           for await (const part of ui) {

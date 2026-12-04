@@ -102,7 +102,8 @@ export function failKind(e: unknown): FailKind {
   if (/rate[ -]?limit|per minute|\btpm\b|\brpm\b|try again in|too many requests/i.test(m)) return "rate_limit"
   if (/exceeded your current quota|insufficient credits|resource[_ ]exhausted|per day/i.test(m)) return "quota"
   if (/\b429\b/.test(m)) return "rate_limit"
-  if (/\b40[13]\b|api key|unauthori[sz]ed|permission denied/i.test(m)) return "auth"
+  // OpenRouter answers "User not found." for a deleted account/key: that is auth, not a missing model
+  if (/\b40[13]\b|api key|unauthori[sz]ed|permission denied|user not found/i.test(m)) return "auth"
   if (/\b404\b|does not exist|not found|no endpoints|unknown model|decommissioned|no longer supported/i.test(m)) return "model_not_found"
   if (/time[ -]?out|timed out|aborted/i.test(m)) return "timeout"
   return "error"
