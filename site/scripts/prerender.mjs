@@ -135,6 +135,9 @@ for (const route of all) {
     html = setMeta(html, "twitter:description", seo.description)
   }
   html = setCanonical(html, canonical)
+  // absolute, on the same origin as the canonical (the template hardcodes one host)
+  html = setMeta(html, "og:image", SITE_URL + "/og.png", "property")
+  html = setMeta(html, "twitter:image", SITE_URL + "/og.png")
   html = setMeta(html, "og:url", canonical, "property")
   html = setMeta(html, "robots", noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large")
   const routeLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.jsonLd]) : []
@@ -166,6 +169,21 @@ await fs.writeFile(
   appendJsonLd(stripHomeOnlySchema(template), siteGraph()).replace("<!--app-html-->", ""),
   "utf8",
 )
+
+// The not-found page as a real file: Vercel serves dist/404.html WITH status 404 for any
+// path that is neither a file nor one of the SPA route families in vercel.json. Before
+// this, every unknown URL returned 200 (Karan's migration plan, step 45).
+try {
+  const nf = await render("/__not-found__")
+  let html = stripHomeOnlySchema(template)
+  html = setTitle(html, "Page not found | SetMyCareer")
+  html = setMeta(html, "robots", "noindex, nofollow")
+  html = html.replace(/\s*<link\s+rel="canonical"[^>]*>/i, "")
+  await fs.writeFile(path.join(DIST, "404.html"), html.replace("<!--app-html-->", nf.html), "utf8")
+  console.log("  404.html written")
+} catch (err) {
+  console.log("  404.html skipped:", err?.message || err)
+}
 
 // ── robots.txt + sitemap.xml, generated from the same origin ─────────────────
 // Both used to be hand-maintained static files pointing at the *.vercel.app URL.

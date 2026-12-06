@@ -228,3 +228,37 @@ compared month to month. First run (6 Dec, mobile): Performance 89–100, Access
 6. **Security:** two of Karan's emails contain plain-text admin passwords for the live
    blog and community CMS. Change both passwords and stop sending passwords by email.
 7. **Repository is public.** It holds licensed test item banks. Make it private.
+
+---
+
+## 8. Execution passes and quality loops
+
+Work runs in five passes. A pass is finished only when its acceptance checks pass; until
+then its loop repeats. No pass promises a ranking: Google decides positions. The loops
+make every factor we control measurable and keep it at standard while rankings build.
+
+### The loops
+| Loop | When | Command / source | Acceptance |
+|---|---|---|---|
+| Build gate | Every build (blocks deploy) | `npm run build` runs `seo:gate` | 0 hard errors |
+| Scorecard | Weekly, and after every pass | `npm run seo:score` (mobile and `--desktop`) | Perf ≥ 90, A11y 100, Best Practices 100, LCP ≤ 2.5 s, CLS ≤ 0.1; SEO 100 once indexable |
+| Keyword contract | After any copy change | `npm run seo:audit` | 144/144 |
+| Search Console | Weekly, from cutover | Search Console (domain owner) | Indexed ≈ sitemap; Tier 1 pages rising; no new errors |
+| Redirect suite | Every deploy from cutover | Karan Appendix B script in CI | 100% Tier 1 one-hop |
+| Rankings | Weekly | Rank tracker on the keyword baseline | Brand #1, long-tail top 3, head terms trending up |
+
+### The passes
+1. **Technical foundation** (Dec): Karan Phase 2 on the test site. *Status 6 Dec:*
+   PNG OG image ✓, favicon + manifest ✓, real 404 ✓, security headers ✓, long
+   description ✓, mobile Compass overlap ✓, build gate ✓. **Open:** mobile LCP 2.7–3.1 s
+   (target 2.5 s); Search Console + Bing setup (needs the domain owner's DNS TXT record).
+2. **Content and keywords** (Dec–Jan): clear the gate's 269 length warnings (mostly legal
+   pages and blog posts from the feed), align BlogPosting/community schema with Karan's
+   30 Nov specs, Person schema for counsellors, hub-page parity with the old site.
+3. **Selling and visual refresh** (Dec–Jan): colour, people, proof strip, pricing copy,
+   WhatsApp and phone (§2–3), after the visual direction is approved.
+4. **Migration** (Jan): Karan Phases 0–1 and 3–9: baseline exports, redirect map, privacy,
+   analytics, rehearsal, DNS cutover in late January.
+5. **Authority and growth** (Feb onwards): Phase 10 stabilisation, then results-season
+   content, school and press links, the yearly data report, city pages with real local
+   proof, and Hindi on `/hi/`.

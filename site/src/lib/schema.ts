@@ -126,7 +126,7 @@ export function orgSchema(): JsonLd {
     name: "SetMyCareer",
     alternateName: "Set My Career",
     url: "https://setmycareer.com",
-    logo: { "@type": "ImageObject", url: abs("/og.svg") },
+    logo: { "@type": "ImageObject", url: abs("/logo.png") },
     foundingDate: "2010",
     founder: {
       "@type": "Person",

@@ -3,6 +3,71 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/app.html" }],
-  "crons": [{ "path": "/api/news", "schedule": "30 0 * * *" }]
+  "rewrites": [
+    {
+      "source": "/library/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/career-test/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/career-counselling/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/vclp/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/experts/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/blog/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/legal/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/checkout/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/programs/:path*",
+      "destination": "/app.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/news",
+      "schedule": "30 0 * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), geolocation=(), microphone=(self), payment=(self)"
+        }
+      ]
+    }
+  ]
 }

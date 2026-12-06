@@ -24,7 +24,7 @@ export const KW_PAGES = [
     intent: "Informational/Commercial - someone searching for career counselling services",
     secondary: ["counselling for career", "online career counselling", "career counselling near me", "career counselling online", "free career counselling", "career counselling and guidance", "best career counselling"],
     title: "Career Counselling & Guidance in India | SetMyCareer",
-    description: "Expert career counselling in India. Psychometric assessments & one-on-one guidance for students & professionals. Find your right path - book a free session.",
+    description: "Expert career counselling in India: psychometric assessments and one-on-one guidance for students and professionals. Book a free session today.",
   },
   {
     route: "/career-counselling/class-8",

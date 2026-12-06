@@ -78,6 +78,17 @@ const loadPos = (): Pos | null => {
 
 export function CareerBar() {
   const [asking, setAsking] = useState(false) // pill expanded (input revealed)
+  // On phones the idle pill shrinks to the mark and docks bottom-right: centred, it sat
+  // on top of primary buttons and body text (/career-counselling, /product, /career-test).
+  // Read in an effect, not during render, so prerendered HTML hydrates cleanly.
+  const [phone, setPhone] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)")
+    const on = () => setPhone(mq.matches)
+    on()
+    mq.addEventListener("change", on)
+    return () => mq.removeEventListener("change", on)
+  }, [])
   const [q, setQ] = useState("")
   const [results, setResults] = useState<KbEntry[]>([])
   const [asked, setAsked] = useState(false)
@@ -322,6 +333,8 @@ export function CareerBar() {
             transformOrigin: "bottom center",
             pointerEvents: ((onHome && heroProgress < 0.12) || footerProgress > 0.5 ? "none" : undefined) as "none" | undefined,
           }
+          if (phone && !asking && !pos)
+            return { right: "16px", bottom: "calc(16px + var(--consent-h, 0px))", transform: `translateY(${down}vh) scale(${sc})`, ...reveal, transformOrigin: "bottom right" }
           return pos
             ? { left: pos.x, top: pos.y, transform: `translateY(${down}vh) scale(${sc})`, ...reveal }
             // home position sits above the consent bar while it is open, so the two
@@ -335,13 +348,13 @@ export function CareerBar() {
           {asking && (
             <div data-lenis-prevent style={{ overscrollBehavior: "contain" }} className={`absolute w-[min(88vw,560px)] max-h-[55vh] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white shadow-[0_10px_28px_-10px_rgba(11,11,11,0.16),0_36px_80px_-24px_rgba(11,11,11,0.3)] ${dropUp ? "bottom-full mb-2.5" : "top-full mt-2.5"} ${pos ? "left-0" : "left-1/2 -translate-x-1/2"}`}>
               <div className="flex items-center justify-between border-b border-line/70 px-5 py-3">
-                <span className="kicker text-ink-40">Compass — careers, answered</span>
+                <span className="kicker text-ink-40">Compass · careers, answered</span>
                 <button onClick={collapse} aria-label="Close" className="p-1 text-ink-40 hover:text-ink"><Close size={18} /></button>
               </div>
               <div className="px-5 py-4">
                 {!asked && (
                   <>
-                    <p className="text-[13.5px] leading-relaxed text-ink-60">Ask anything — including about the page you're reading right now. Compass sees what's on your screen and answers directly.</p>
+                    <p className="text-[13.5px] leading-relaxed text-ink-60">Ask anything, including about the page you're reading. Compass sees what's on your screen and answers directly.</p>
                     {/* FAQ typeahead — a live dropdown of the questions the site already
                         answers, keyword-mapped to whatever's in the box (popular ones when empty) */}
                     <div className="mt-4">
@@ -471,7 +484,7 @@ export function CareerBar() {
                     type="button"
                     onClick={expand}
                     aria-label="Ask about careers"
-                    className="relative w-[clamp(130px,42vw,320px)] overflow-hidden py-1 pr-2 text-left"
+                    className="relative w-[clamp(130px,42vw,320px)] overflow-hidden py-1 pr-2 text-left max-sm:hidden"
                   >
                     <span key={roloI} className="rolo-in block truncate text-[14px] tracking-tight text-ink-60 transition-colors group-hover/bar:text-ink">{rolo}</span>
                   </button>
