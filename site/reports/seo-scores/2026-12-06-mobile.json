@@ -1,0 +1,104 @@
+{
+  "base": "https://site-madhavs-projects-56d7586e.vercel.app",
+  "profile": "mobile",
+  "at": "2026-12-06T08:03:40.749Z",
+  "rows": [
+    {
+      "route": "/",
+      "performance": 89,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 69,
+      "lcpS": 3.11,
+      "cls": 0,
+      "tbtMs": 0,
+      "seoFails": [],
+      "blockedFromIndexing": true
+    },
+    {
+      "route": "/product",
+      "performance": 91,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 69,
+      "lcpS": 2.9,
+      "cls": 0.027,
+      "tbtMs": 0,
+      "seoFails": [],
+      "blockedFromIndexing": true
+    },
+    {
+      "route": "/pricing",
+      "performance": 92,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 69,
+      "lcpS": 2.74,
+      "cls": 0.051,
+      "tbtMs": 0,
+      "seoFails": [],
+      "blockedFromIndexing": true
+    },
+    {
+      "route": "/career-counselling",
+      "performance": 93,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 69,
+      "lcpS": 2.74,
+      "cls": 0.011,
+      "tbtMs": 0,
+      "seoFails": [],
+      "blockedFromIndexing": true
+    },
+    {
+      "route": "/career-test",
+      "performance": 100,
+      "accessibility": 98,
+      "bestPractices": 100,
+      "seo": 69,
+      "lcpS": 1.47,
+      "cls": 0.011,
+      "tbtMs": 0,
+      "seoFails": [],
+      "blockedFromIndexing": true
+    },
+    {
+      "route": "/cri",
+      "performance": 92,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 69,
+      "lcpS": 2.88,
+      "cls": 0.011,
+      "tbtMs": 0,
+      "seoFails": [],
+      "blockedFromIndexing": true
+    },
+    {
+      "route": "/blog",
+      "performance": 93,
+      "accessibility": 100,
+      "bestPractices": 79,
+      "seo": 69,
+      "lcpS": 2.67,
+      "cls": 0.014,
+      "tbtMs": 0,
+      "seoFails": [],
+      "blockedFromIndexing": true
+    },
+    {
+      "route": "/counsellors",
+      "performance": 93,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 69,
+      "lcpS": 2.68,
+      "cls": 0.012,
+      "tbtMs": 0,
+      "seoFails": [],
+      "blockedFromIndexing": true
+    }
+  ],
+  "field": null
+}
